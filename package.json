@@ -1,0 +1,57 @@
+{
+  "name": "buchen-app-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for buchen.app: let AI assistants read and create bookings, customers and events through the buchen.app API.",
+  "mcpName": "io.github.buchen-app/buchen-app-mcp",
+  "license": "MIT",
+  "homepage": "https://buchen.app",
+  "author": {
+    "name": "buchen.app",
+    "email": "dev@buchen.app",
+    "url": "https://buchen.app"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/buchen-app/buchen-app-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/buchen-app/buchen-app-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "buchen.app",
+    "booking",
+    "appointments",
+    "scheduling",
+    "online-booking",
+    "terminbuchung"
+  ],
+  "type": "module",
+  "bin": {
+    "buchen-app-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}
