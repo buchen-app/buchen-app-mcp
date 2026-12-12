@@ -14,6 +14,8 @@ on:
   push:
     tags:
       - '*.*.*'
+  # Manual start, for example to repeat the MCP Registry step. A version already on npm is skipped.
+  workflow_dispatch:
 
 jobs:
   publish:
@@ -32,10 +34,11 @@ jobs:
 
       - name: Check versions
         run: |
-          tag="${GITHUB_REF_NAME}"
-          test "$(jq -r .version package.json)" = "$tag"
-          test "$(jq -r .version server.json)" = "$tag"
-          test "$(jq -r '.packages[0].version' server.json)" = "$tag"
+          version="$(jq -r .version package.json)"
+          test "$(jq -r .version server.json)" = "$version"
+          test "$(jq -r '.packages[0].version' server.json)" = "$version"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then test "$GITHUB_REF_NAME" = "$version"; fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
@@ -51,10 +54,24 @@ jobs:
 
       - name: Publish to npm
         run: |
+          if npm view "buchen-app-mcp@$VERSION" version > /dev/null 2>&1; then
+            echo "buchen-app-mcp@$VERSION is already on npm, skipping."
+            exit 0
+          fi
           [ -n "$NPM_TOKEN" ] && npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
           npm publish --provenance --access public
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Wait until npm serves the version
+        # The MCP Registry checks the package on npm, a fresh version can take a few minutes.
+        run: |
+          for i in $(seq 1 30); do
+            if curl --fail --silent "https://registry.npmjs.org/buchen-app-mcp/$VERSION" > /dev/null; then exit 0; fi
+            sleep 10
+          done
+          echo "buchen-app-mcp@$VERSION not visible on npm after 5 minutes."
+          exit 1
 
       - name: Install cosign
         uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
