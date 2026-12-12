@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- README: troubleshooting table with the common API error codes.
+- Releases are published through npm trusted publishing (OIDC), without a stored token.
+
 ## 0.1.0
 
 - First release: MCP server over stdio for the buchen.app API.

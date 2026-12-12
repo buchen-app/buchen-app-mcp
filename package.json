@@ -1,6 +1,6 @@
 {
   "name": "buchen-app-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server for buchen.app: let AI assistants read and create bookings, customers and events through the buchen.app API.",
   "mcpName": "io.github.buchen-app/buchen-app-mcp",
   "license": "MIT",

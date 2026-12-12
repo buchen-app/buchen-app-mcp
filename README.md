@@ -78,6 +78,19 @@ claude mcp add buchen-app -e BUCHEN_APP_API_KEY=ba_your_key -- npx -y buchen-app
 Times without a time zone are read in the time zone of the business. A booking for a time that is already taken
 fails with a clear error, buchen.app never double-books a slot.
 
+## Troubleshooting
+
+The assistant sees the error code and message of the API. The common ones:
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `missing_api_key` | `BUCHEN_APP_API_KEY` is not set | Add the key to the `env` block of your client config and restart the client |
+| `invalid_key` | Key wrong or revoked | Create a new key in the portal |
+| `pro_required` | The API is part of the Pro plan | Switch the business to Pro |
+| `write_not_allowed` | The key is read-only | Create a key with **Darf schreiben** |
+| `slot_taken` | The time slot is already taken | Ask the assistant for another time |
+| `rate_limited` | More than 120 requests per minute | Wait a minute and try again |
+
 ## Privacy and security
 
 - The key is sent only to `https://buchen.app/api/v1`, in the `Authorization` header.

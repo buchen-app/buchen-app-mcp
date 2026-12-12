@@ -4,3 +4,4 @@ dist/
 .env
 .mcpregistry_*
 mcp-publisher
+lhm.plugin.json
