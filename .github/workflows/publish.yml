@@ -1,10 +1,8 @@
 # Publishes the package to npm with provenance and then the server entry to the MCP Registry,
-# when a version tag is pushed, for example by creating the release "0.1.0" on GitHub.
+# when a version tag is pushed, for example by creating the release "0.1.1" on GitHub.
 # The tag must match "version" in package.json and both versions in server.json.
 #
-# npm authentication:
-# - First release: repository secret NPM_TOKEN (granular token, read and write, this package only).
-# - Later: npm Trusted Publisher for this repository and publish.yml, then delete NPM_TOKEN.
+# npm authentication: npm Trusted Publisher for this repository and publish.yml (OIDC), no token.
 # MCP Registry authentication: GitHub OIDC, no secret. The namespace io.github.buchen-app
 # belongs to the GitHub organization buchen-app.
 
@@ -58,10 +56,7 @@ jobs:
             echo "buchen-app-mcp@$VERSION is already on npm, skipping."
             exit 0
           fi
-          [ -n "$NPM_TOKEN" ] && npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
           npm publish --provenance --access public
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Wait until npm serves the version
         # The MCP Registry checks the package on npm, a fresh version can take a few minutes.
