@@ -16,8 +16,9 @@ Ask things like:
 - "Who works on Saturday, and is anyone on holiday next week?"
 - "How many appointments and how much revenue did we have this month?"
 
-Using Claude on claude.ai or in the Claude apps? You can connect buchen.app as a connector there instead, without
-an API key and without Node.js. See [buchen.app/integrationen/ki-assistent](https://buchen.app/integrationen/ki-assistent).
+Using Claude on claude.ai or in the Claude apps? Add buchen.app from the Claude directory instead, without an API
+key and without Node.js: [claude.ai/directory/buchen-app](https://claude.ai/directory/buchen-app). Setup and
+troubleshooting: [buchen.app/integrationen/ki-assistent](https://buchen.app/integrationen/ki-assistent).
 
 ## Requirements
 
@@ -129,7 +130,8 @@ Full API reference: [buchen.app API documentation](https://buchen.app/integratio
 Mit diesem MCP-Server greift Ihr KI-Assistent auf Ihr Konto bei [buchen.app](https://buchen.app) zu. Er liest
 Termine und freie Zeiten, legt Buchungen an, verschiebt sie oder sagt sie ab, entscheidet Anfragen, findet Kunden und
 fasst Ihre Zahlen zusammen. Für Claude im
-Browser oder in den Claude-Apps gibt es einen Connector ohne API-Schlüssel, siehe
+Browser oder in den Claude-Apps fügen Sie buchen.app ohne API-Schlüssel aus dem Verzeichnis hinzu:
+[claude.ai/directory/buchen-app](https://claude.ai/directory/buchen-app), Anleitung unter
 [buchen.app/integrationen/ki-assistent](https://buchen.app/integrationen/ki-assistent). Für diesen Server brauchen Sie den Tarif Pro und einen API-Schlüssel aus dem
 Portal unter Einstellungen, Verbindungen, API. Für jede Änderung braucht der Schlüssel das Recht
 „Darf schreiben“. Die API-Dokumentation steht unter [buchen.app/integrationen/api](https://buchen.app/integrationen/api).

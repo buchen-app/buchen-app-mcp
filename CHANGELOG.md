@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Tool descriptions only state what a tool does. They no longer name other tools or tell the assistant what to do.
+  Guidance on order and on confirming with the user moved to the server instructions. No change in behavior.
+- README: the remote connector is now listed in the Claude directory (claude.ai/directory/buchen-app).
+
 ## 0.2.0
 
 - New tools, all read-only: `get_availability` (free times of a service, as on the booking page),
