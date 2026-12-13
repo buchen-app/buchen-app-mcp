@@ -1,5 +1,5 @@
 export const BASE_URL = 'https://buchen.app/api/v1';
-export const VERSION = '0.2.0';
+export const VERSION = '0.2.1';
 
 export type Query = Record<string, string | number | undefined>;
 

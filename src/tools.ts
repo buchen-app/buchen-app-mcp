@@ -15,7 +15,7 @@ const EVENT_TYPES = [
 ] as const;
 
 const DATE_HINT =
-	'ISO 8601 date or date-time. Without a time zone it is read in the business time zone (see get_account).';
+	'ISO 8601 date or date-time. Without a time zone it is read in the business time zone.';
 
 function ok(data: unknown): CallToolResult {
 	return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
@@ -45,11 +45,9 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 		{
 			title: 'Get account',
 			description:
-				'Checks the API key and returns the business: name, booking link, time zone and opening hours. ' +
-				'Opening hours are shown on the booking page; bookable times come from staff working hours ' +
-				'(get_schedule, get_availability). ' +
-				'Also returns the current time, so relative dates like "tomorrow" can be resolved. ' +
-				'Call this first when the time zone or the date matters.',
+				'Checks the API key and returns the business: name, booking link, time zone, opening hours ' +
+				'and the current time. Opening hours are shown on the booking page; bookable times depend on ' +
+				'the working hours of the staff.',
 			annotations: readOnly,
 		},
 		async () =>
@@ -64,8 +62,7 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 		{
 			title: 'List services',
 			description:
-				'Lists the services of the business with id, name, duration and price in cents. ' +
-				'Use the id as service_id in create_booking.',
+				'Lists the services of the business with id, name, duration and price in cents.',
 			annotations: readOnly,
 		},
 		async () => run(() => client.request('GET', '/services')),
@@ -76,8 +73,7 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 		{
 			title: 'List staff members',
 			description:
-				'Lists the staff members of the business with id and name. ' +
-				'Use the id as staff_id in create_booking.',
+				'Lists the staff members of the business with id and name.',
 			annotations: readOnly,
 		},
 		async () => run(() => client.request('GET', '/staff')),
@@ -89,8 +85,8 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 			title: 'List bookings',
 			description:
 				'Lists bookings, optionally filtered by status and start time. Returns at most "limit" bookings ' +
-				'and a "next" cursor; pass it as "after" to read the next page. With "customer_id" (from ' +
-				'find_customers) it returns the booking history of one customer.',
+				'and a "next" cursor for the following page (parameter "after"). With "customer_id" it returns ' +
+				'the booking history of one customer.',
 			inputSchema: {
 				status: z
 					.string()
@@ -104,7 +100,7 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 				customer_id: z
 					.string()
 					.optional()
-					.describe('Only bookings of this customer, the id (ULID) from find_customers.'),
+					.describe('Only bookings of this customer, the customer id (ULID).'),
 			},
 			annotations: readOnly,
 		},
@@ -129,13 +125,12 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 		{
 			title: 'Create booking',
 			description:
-				'Creates a confirmed booking. The customer receives the confirmation email from buchen.app, so ' +
-				'confirm the details with the user before calling this. If the time is already taken, the API ' +
-				'answers with an error and nothing is booked. staff_id is required when more than one staff member ' +
-				'offers the service.',
+				'Creates a confirmed booking. The customer receives the confirmation email from buchen.app. ' +
+				'If the time is already taken, nothing is booked and an error is returned. staff_id is required ' +
+				'when more than one staff member offers the service.',
 			inputSchema: {
-				service_id: z.number().int().describe('Service id from list_services.'),
-				staff_id: z.number().int().optional().describe('Staff member id from list_staff.'),
+				service_id: z.number().int().describe('The service id.'),
+				staff_id: z.number().int().optional().describe('The staff member id.'),
 				starts_at: z.string().describe(`Start of the appointment. ${DATE_HINT}`),
 				customer_name: z.string().min(1).describe('Full name of the customer.'),
 				customer_email: z.string().email().describe('Email of the customer, the confirmation goes there.'),
@@ -162,7 +157,7 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 			title: 'Cancel booking',
 			description:
 				'Cancels a booking on behalf of the business. The customer receives the cancellation email. ' +
-				'This cannot be undone, so confirm with the user first.',
+				'This cannot be undone.',
 			inputSchema: {
 				booking_id: z.string().min(1).describe('The booking id (ULID).'),
 				reason: z.string().optional().describe('Reason, shown to the customer.'),
@@ -183,8 +178,8 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 			title: 'Find customers',
 			description:
 				'Finds customers of the business. With "search" it looks for a part of the name, email or ' +
-				'phone number (at least 3 characters) and returns at most 10 matches; "more_matches" means the ' +
-				'search should be more specific. With "email" it finds one customer by exact email address. ' +
+				'phone number (at least 3 characters) and returns at most 10 matches; "more_matches" is set when ' +
+				'more customers match. With "email" it finds one customer by exact email address. ' +
 				'Without both it lists all customers with a "next" cursor for further pages.',
 			inputSchema: {
 				search: z
@@ -243,11 +238,11 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 			description:
 				'Lists the free start times of one service, as customers see them on the booking page: ' +
 				'with lead time, booking horizon, breaks and existing bookings. Without staff_id each time names the ' +
-				'first free staff member. At most 31 days per call; if "next_from" is set, call again from that date. ' +
-				'Pass a time and its staff_id to create_booking. create_booking can also book times outside this list.',
+				'first free staff member. At most 31 days per call; "next_from" is set when free times continue after the range. ' +
+				'The business itself can also book times that are not in this list.',
 			inputSchema: {
-				service_id: z.number().int().describe('Service id from list_services.'),
-				staff_id: z.number().int().optional().describe('Only times of this staff member, id from list_staff.'),
+				service_id: z.number().int().describe('The service id.'),
+				staff_id: z.number().int().optional().describe('Only times of this staff member (staff member id).'),
 				from: z.string().optional().describe('First day, YYYY-MM-DD in the business time zone. Default today.'),
 				to: z
 					.string()
@@ -268,7 +263,7 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 				'(without a reason) and the days the business is closed. Useful for questions like "who works on ' +
 				'Friday" or "is Anna on holiday next week". At most 92 days per call.',
 			inputSchema: {
-				staff_id: z.number().int().optional().describe('Only this staff member, id from list_staff.'),
+				staff_id: z.number().int().optional().describe('Only this staff member (staff member id).'),
 				from: z.string().optional().describe('First day, YYYY-MM-DD in the business time zone. Default today.'),
 				to: z
 					.string()
@@ -306,8 +301,8 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 			title: 'Reschedule booking',
 			description:
 				'Moves a booking to a new time, optionally to another staff member. Works like the portal: ' +
-				'also outside working hours, but never double-booked. The customer receives an email with the new time, ' +
-				'so confirm with the user first. Courses and group sessions cannot be moved.',
+				'also outside working hours, but never double-booked. The customer receives an email with the new time. ' +
+				'Courses and group sessions cannot be moved.',
 			inputSchema: {
 				booking_id: z.string().min(1).describe('The booking id (ULID).'),
 				starts_at: z.string().min(1).describe(`New start. ${DATE_HINT}`),
@@ -334,7 +329,7 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 			title: 'Confirm or decline request',
 			description:
 				'Confirms or declines an open booking request (status requested). The customer receives an email ' +
-				"either way, so confirm with the user first. Not possible while the customer's online payment is pending.",
+				"either way. Not possible while the customer's online payment is pending.",
 			inputSchema: {
 				booking_id: z.string().min(1).describe('The booking id (ULID) of the request.'),
 				decision: z.enum(['confirm', 'decline']).describe('confirm or decline.'),
@@ -356,7 +351,7 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 			title: 'Mark as no-show',
 			description:
 				'Marks a booking as no-show after it has started. Only for confirmed or completed bookings. ' +
-				'No email goes to the customer. It cannot be undone here, so confirm with the user first.',
+				'No email goes to the customer. It cannot be undone here.',
 			inputSchema: {
 				booking_id: z.string().min(1).describe('The booking id (ULID).'),
 			},
@@ -389,10 +384,10 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 			title: 'Add time off',
 			description:
 				'Blocks time for a staff member, like vacation or an appointment elsewhere. No reason is stored. ' +
-				'New bookings are not possible in that time. Existing bookings stay; the response counts them so you can tell the user. ' +
+				'New bookings are not possible in that time. Existing bookings in that time stay and are counted in the response. ' +
 				'Removing time off is only possible in the portal.',
 			inputSchema: {
-				staff_id: z.number().int().describe('The staff id from list_staff.'),
+				staff_id: z.number().int().describe('The staff member id.'),
 				starts_at: z.string().min(1).describe(`Start. ${DATE_HINT} A date alone means the start of that day.`),
 				ends_at: z
 					.string()
