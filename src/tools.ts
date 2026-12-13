@@ -45,7 +45,9 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 		{
 			title: 'Get account',
 			description:
-				'Checks the API key and returns the business: name, booking link and time zone. ' +
+				'Checks the API key and returns the business: name, booking link, time zone and opening hours. ' +
+				'Opening hours are shown on the booking page; bookable times come from staff working hours ' +
+				'(get_schedule, get_availability). ' +
 				'Also returns the current time, so relative dates like "tomorrow" can be resolved. ' +
 				'Call this first when the time zone or the date matters.',
 			annotations: readOnly,
@@ -87,7 +89,8 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 			title: 'List bookings',
 			description:
 				'Lists bookings, optionally filtered by status and start time. Returns at most "limit" bookings ' +
-				'and a "next" cursor; pass it as "after" to read the next page.',
+				'and a "next" cursor; pass it as "after" to read the next page. With "customer_id" (from ' +
+				'find_customers) it returns the booking history of one customer.',
 			inputSchema: {
 				status: z
 					.string()
@@ -98,6 +101,10 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 				updated_since: z.string().optional().describe(`Only bookings changed since this time. ${DATE_HINT}`),
 				after: z.string().optional().describe('Cursor from "next" of the previous page.'),
 				limit: z.number().int().min(1).max(100).optional().describe('Page size, 1 to 100, default 50.'),
+				customer_id: z
+					.string()
+					.optional()
+					.describe('Only bookings of this customer, the id (ULID) from find_customers.'),
 			},
 			annotations: readOnly,
 		},
@@ -175,9 +182,17 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 		{
 			title: 'Find customers',
 			description:
-				'Lists customers of the business. With "email" it finds one customer by email address. ' +
-				'Returns a "next" cursor for further pages.',
+				'Finds customers of the business. With "search" it looks for a part of the name, email or ' +
+				'phone number (at least 3 characters) and returns at most 10 matches; "more_matches" means the ' +
+				'search should be more specific. With "email" it finds one customer by exact email address. ' +
+				'Without both it lists all customers with a "next" cursor for further pages.',
 			inputSchema: {
+				search: z
+					.string()
+					.min(3)
+					.max(100)
+					.optional()
+					.describe('Part of the name, email or phone number, at least 3 characters.'),
 				email: z.string().optional().describe('Exact email address to search for.'),
 				updated_since: z.string().optional().describe(`Only customers changed since this time. ${DATE_HINT}`),
 				after: z.string().optional().describe('Cursor from "next" of the previous page.'),
@@ -219,5 +234,179 @@ export function registerTools(server: McpServer, client: BuchenAppClient): void 
 			annotations: readOnly,
 		},
 		async (args) => run(() => client.request('GET', '/events', args)),
+	);
+
+	server.registerTool(
+		'get_availability',
+		{
+			title: 'Get free times',
+			description:
+				'Lists the free start times of one service, as customers see them on the booking page: ' +
+				'with lead time, booking horizon, breaks and existing bookings. Without staff_id each time names the ' +
+				'first free staff member. At most 31 days per call; if "next_from" is set, call again from that date. ' +
+				'Pass a time and its staff_id to create_booking. create_booking can also book times outside this list.',
+			inputSchema: {
+				service_id: z.number().int().describe('Service id from list_services.'),
+				staff_id: z.number().int().optional().describe('Only times of this staff member, id from list_staff.'),
+				from: z.string().optional().describe('First day, YYYY-MM-DD in the business time zone. Default today.'),
+				to: z
+					.string()
+					.optional()
+					.describe('Last day, YYYY-MM-DD. Default from plus 6 days, at most 31 days in total.'),
+			},
+			annotations: readOnly,
+		},
+		async (args) => run(() => client.request('GET', '/availability', args)),
+	);
+
+	server.registerTool(
+		'get_schedule',
+		{
+			title: 'Get working hours and time off',
+			description:
+				'Returns the weekly working hours of the active staff members, their time off in a date range ' +
+				'(without a reason) and the days the business is closed. Useful for questions like "who works on ' +
+				'Friday" or "is Anna on holiday next week". At most 92 days per call.',
+			inputSchema: {
+				staff_id: z.number().int().optional().describe('Only this staff member, id from list_staff.'),
+				from: z.string().optional().describe('First day, YYYY-MM-DD in the business time zone. Default today.'),
+				to: z
+					.string()
+					.optional()
+					.describe('Last day, YYYY-MM-DD. Default from plus 13 days, at most 92 days in total.'),
+			},
+			annotations: readOnly,
+		},
+		async (args) => run(() => client.request('GET', '/schedule', args)),
+	);
+
+	server.registerTool(
+		'get_stats',
+		{
+			title: 'Get statistics',
+			description:
+				'Returns the same numbers as the statistics page in the portal: appointments, cancellations, ' +
+				'no-shows, revenue in cents, new and returning customers, top services, busy weekdays and hours, ' +
+				'booking sources. Counted by appointment start. Revenue includes upcoming booked appointments. ' +
+				'No figures per staff member.',
+			inputSchema: {
+				period: z
+					.enum(['this_month', 'last_month', 'last_90_days', 'this_year'])
+					.optional()
+					.describe('Time range, default this_month.'),
+			},
+			annotations: readOnly,
+		},
+		async (args) => run(() => client.request('GET', '/stats', args)),
+	);
+
+	server.registerTool(
+		'reschedule_booking',
+		{
+			title: 'Reschedule booking',
+			description:
+				'Moves a booking to a new time, optionally to another staff member. Works like the portal: ' +
+				'also outside working hours, but never double-booked. The customer receives an email with the new time, ' +
+				'so confirm with the user first. Courses and group sessions cannot be moved.',
+			inputSchema: {
+				booking_id: z.string().min(1).describe('The booking id (ULID).'),
+				starts_at: z.string().min(1).describe(`New start. ${DATE_HINT}`),
+				staff_id: z
+					.number()
+					.int()
+					.optional()
+					.describe('Optional. Another staff member who offers the service. Omit to keep the current one.'),
+			},
+			annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+		},
+		async ({ booking_id, starts_at, staff_id }) =>
+			run(() =>
+				client.request('POST', `/bookings/${encodeURIComponent(booking_id)}/reschedule`, undefined, {
+					starts_at,
+					staff_id,
+				}),
+			),
+	);
+
+	server.registerTool(
+		'decide_request',
+		{
+			title: 'Confirm or decline request',
+			description:
+				'Confirms or declines an open booking request (status requested). The customer receives an email ' +
+				"either way, so confirm with the user first. Not possible while the customer's online payment is pending.",
+			inputSchema: {
+				booking_id: z.string().min(1).describe('The booking id (ULID) of the request.'),
+				decision: z.enum(['confirm', 'decline']).describe('confirm or decline.'),
+				message: z.string().max(500).optional().describe('Optional message, stored in the booking log.'),
+			},
+			annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+		},
+		async ({ booking_id, decision, message }) =>
+			run(() =>
+				client.request('POST', `/bookings/${encodeURIComponent(booking_id)}/${decision}`, undefined, {
+					message,
+				}),
+			),
+	);
+
+	server.registerTool(
+		'mark_no_show',
+		{
+			title: 'Mark as no-show',
+			description:
+				'Marks a booking as no-show after it has started. Only for confirmed or completed bookings. ' +
+				'No email goes to the customer. It cannot be undone here, so confirm with the user first.',
+			inputSchema: {
+				booking_id: z.string().min(1).describe('The booking id (ULID).'),
+			},
+			annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+		},
+		async ({ booking_id }) =>
+			run(() => client.request('POST', `/bookings/${encodeURIComponent(booking_id)}/no-show`, undefined, {})),
+	);
+
+	server.registerTool(
+		'add_booking_note',
+		{
+			title: 'Add internal note',
+			description:
+				'Appends a paragraph to the internal note of a booking. The customer never sees it. ' +
+				'Existing note text is kept and cannot be read, changed or deleted with this tool.',
+			inputSchema: {
+				booking_id: z.string().min(1).describe('The booking id (ULID).'),
+				text: z.string().min(1).max(1000).describe('Text to append, at most 1000 characters.'),
+			},
+			annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+		},
+		async ({ booking_id, text }) =>
+			run(() => client.request('POST', `/bookings/${encodeURIComponent(booking_id)}/note`, undefined, { text })),
+	);
+
+	server.registerTool(
+		'add_time_off',
+		{
+			title: 'Add time off',
+			description:
+				'Blocks time for a staff member, like vacation or an appointment elsewhere. No reason is stored. ' +
+				'New bookings are not possible in that time. Existing bookings stay; the response counts them so you can tell the user. ' +
+				'Removing time off is only possible in the portal.',
+			inputSchema: {
+				staff_id: z.number().int().describe('The staff id from list_staff.'),
+				starts_at: z.string().min(1).describe(`Start. ${DATE_HINT} A date alone means the start of that day.`),
+				ends_at: z
+					.string()
+					.min(1)
+					.describe(`End. ${DATE_HINT} A date alone means the end of that day. At most 92 days after the start.`),
+			},
+			annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+		},
+		async ({ staff_id, starts_at, ends_at }) =>
+			run(() =>
+				client.request('POST', `/staff/${staff_id}/time-off`, undefined, {
+					starts_at,
+					ends_at,
+				}),
+			),
 	);
 }
