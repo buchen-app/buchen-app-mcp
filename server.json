@@ -2,18 +2,18 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.buchen-app/buchen-app-mcp",
   "title": "buchen.app",
-  "description": "Read and create bookings, customers and booking events of a business on buchen.app.",
+  "description": "Bookings, free times, customers and stats of a business on buchen.app, with write tools.",
   "websiteUrl": "https://buchen.app",
   "repository": {
     "url": "https://github.com/buchen-app/buchen-app-mcp",
     "source": "github"
   },
-  "version": "0.1.1",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "buchen-app-mcp",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "transport": {
         "type": "stdio"
       },

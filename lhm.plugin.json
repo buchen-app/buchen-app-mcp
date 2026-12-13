@@ -1,0 +1,654 @@
+{
+    "author":  "buchen.app",
+    "authorUrl":  "https://buchen.app",
+    "description":  "MCP server for buchen.app: let AI assistants read, create and reschedule bookings, customers, free times and time off through the buchen.app API.",
+    "homepage":  "https://buchen.app",
+    "identifier":  "buchen-app-buchen-app-mcp",
+    "name":  "buchen.app",
+    "prompts":  [
+
+                ],
+    "resources":  [
+
+                  ],
+    "tags":  [
+                 "mcp",
+                 "mcp-server",
+                 "model-context-protocol",
+                 "buchen.app",
+                 "booking",
+                 "appointments",
+                 "scheduling",
+                 "online-booking",
+                 "terminbuchung"
+             ],
+    "tools":  [
+                  {
+                      "name":  "get_account",
+                      "title":  "Get account",
+                      "description":  "Checks the API key and returns the business: name, booking link, time zone and opening hours. Opening hours are shown on the booking page; bookable times come from staff working hours (get_schedule, get_availability). Also returns the current time, so relative dates like \"tomorrow\" can be resolved. Call this first when the time zone or the date matters.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+
+                                                         }
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  true,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "list_services",
+                      "title":  "List services",
+                      "description":  "Lists the services of the business with id, name, duration and price in cents. Use the id as service_id in create_booking.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+
+                                                         }
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  true,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "list_staff",
+                      "title":  "List staff members",
+                      "description":  "Lists the staff members of the business with id and name. Use the id as staff_id in create_booking.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+
+                                                         }
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  true,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "list_bookings",
+                      "title":  "List bookings",
+                      "description":  "Lists bookings, optionally filtered by status and start time. Returns at most \"limit\" bookings and a \"next\" cursor; pass it as \"after\" to read the next page. With \"customer_id\" (from find_customers) it returns the booking history of one customer.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "status":  {
+                                                                            "type":  "string",
+                                                                            "description":  "Filter by status, for example confirmed, pending, cancelled_by_customer, cancelled_by_tenant."
+                                                                        },
+                                                             "starts_from":  {
+                                                                                 "type":  "string",
+                                                                                 "description":  "Only bookings starting at or after this time. ISO 8601 date or date-time. Without a time zone it is read in the business time zone (see get_account)."
+                                                                             },
+                                                             "starts_before":  {
+                                                                                   "type":  "string",
+                                                                                   "description":  "Only bookings starting before this time. ISO 8601 date or date-time. Without a time zone it is read in the business time zone (see get_account)."
+                                                                               },
+                                                             "updated_since":  {
+                                                                                   "type":  "string",
+                                                                                   "description":  "Only bookings changed since this time. ISO 8601 date or date-time. Without a time zone it is read in the business time zone (see get_account)."
+                                                                               },
+                                                             "after":  {
+                                                                           "type":  "string",
+                                                                           "description":  "Cursor from \"next\" of the previous page."
+                                                                       },
+                                                             "limit":  {
+                                                                           "type":  "integer",
+                                                                           "minimum":  1,
+                                                                           "maximum":  100,
+                                                                           "description":  "Page size, 1 to 100, default 50."
+                                                                       },
+                                                             "customer_id":  {
+                                                                                 "type":  "string",
+                                                                                 "description":  "Only bookings of this customer, the id (ULID) from find_customers."
+                                                                             }
+                                                         },
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  true,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "get_booking",
+                      "title":  "Get booking",
+                      "description":  "Returns one booking with service, staff member, customer, status and price.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "booking_id":  {
+                                                                                "type":  "string",
+                                                                                "minLength":  1,
+                                                                                "description":  "The booking id (ULID), for example 01M9NSBCDWDHJ09CEJ92C8B6AJ."
+                                                                            }
+                                                         },
+                                          "required":  [
+                                                           "booking_id"
+                                                       ],
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  true,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "create_booking",
+                      "title":  "Create booking",
+                      "description":  "Creates a confirmed booking. The customer receives the confirmation email from buchen.app, so confirm the details with the user before calling this. If the time is already taken, the API answers with an error and nothing is booked. staff_id is required when more than one staff member offers the service.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "service_id":  {
+                                                                                "type":  "integer",
+                                                                                "description":  "Service id from list_services."
+                                                                            },
+                                                             "staff_id":  {
+                                                                              "type":  "integer",
+                                                                              "description":  "Staff member id from list_staff."
+                                                                          },
+                                                             "starts_at":  {
+                                                                               "type":  "string",
+                                                                               "description":  "Start of the appointment. ISO 8601 date or date-time. Without a time zone it is read in the business time zone (see get_account)."
+                                                                           },
+                                                             "customer_name":  {
+                                                                                   "type":  "string",
+                                                                                   "minLength":  1,
+                                                                                   "description":  "Full name of the customer."
+                                                                               },
+                                                             "customer_email":  {
+                                                                                    "type":  "string",
+                                                                                    "format":  "email",
+                                                                                    "description":  "Email of the customer, the confirmation goes there."
+                                                                                },
+                                                             "customer_phone":  {
+                                                                                    "type":  "string",
+                                                                                    "description":  "Phone number of the customer."
+                                                                                },
+                                                             "note":  {
+                                                                          "type":  "string",
+                                                                          "description":  "Note for the business."
+                                                                      }
+                                                         },
+                                          "required":  [
+                                                           "service_id",
+                                                           "starts_at",
+                                                           "customer_name",
+                                                           "customer_email"
+                                                       ],
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  false,
+                                          "destructiveHint":  false,
+                                          "idempotentHint":  false,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "cancel_booking",
+                      "title":  "Cancel booking",
+                      "description":  "Cancels a booking on behalf of the business. The customer receives the cancellation email. This cannot be undone, so confirm with the user first.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "booking_id":  {
+                                                                                "type":  "string",
+                                                                                "minLength":  1,
+                                                                                "description":  "The booking id (ULID)."
+                                                                            },
+                                                             "reason":  {
+                                                                            "type":  "string",
+                                                                            "description":  "Reason, shown to the customer."
+                                                                        }
+                                                         },
+                                          "required":  [
+                                                           "booking_id"
+                                                       ],
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  false,
+                                          "destructiveHint":  true,
+                                          "idempotentHint":  true,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "find_customers",
+                      "title":  "Find customers",
+                      "description":  "Finds customers of the business. With \"search\" it looks for a part of the name, email or phone number (at least 3 characters) and returns at most 10 matches; \"more_matches\" means the search should be more specific. With \"email\" it finds one customer by exact email address. Without both it lists all customers with a \"next\" cursor for further pages.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "search":  {
+                                                                            "type":  "string",
+                                                                            "minLength":  3,
+                                                                            "maxLength":  100,
+                                                                            "description":  "Part of the name, email or phone number, at least 3 characters."
+                                                                        },
+                                                             "email":  {
+                                                                           "type":  "string",
+                                                                           "description":  "Exact email address to search for."
+                                                                       },
+                                                             "updated_since":  {
+                                                                                   "type":  "string",
+                                                                                   "description":  "Only customers changed since this time. ISO 8601 date or date-time. Without a time zone it is read in the business time zone (see get_account)."
+                                                                               },
+                                                             "after":  {
+                                                                           "type":  "string",
+                                                                           "description":  "Cursor from \"next\" of the previous page."
+                                                                       },
+                                                             "limit":  {
+                                                                           "type":  "integer",
+                                                                           "minimum":  1,
+                                                                           "maximum":  100,
+                                                                           "description":  "Page size, 1 to 100, default 50."
+                                                                       }
+                                                         },
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  true,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "upsert_customer",
+                      "title":  "Create or update customer",
+                      "description":  "Creates a customer, or updates name and phone if a customer with this email already exists. Sends no email.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "name":  {
+                                                                          "type":  "string",
+                                                                          "minLength":  1,
+                                                                          "description":  "Full name."
+                                                                      },
+                                                             "email":  {
+                                                                           "type":  "string",
+                                                                           "format":  "email",
+                                                                           "description":  "Email address, used to find an existing customer."
+                                                                       },
+                                                             "phone":  {
+                                                                           "type":  "string",
+                                                                           "description":  "Phone number."
+                                                                       }
+                                                         },
+                                          "required":  [
+                                                           "name",
+                                                           "email"
+                                                       ],
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  false,
+                                          "destructiveHint":  false,
+                                          "idempotentHint":  true,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "list_events",
+                      "title":  "List booking events",
+                      "description":  "Lists recent booking events such as new, cancelled or rescheduled bookings, newest first. Useful for questions like \"what changed today\".",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "type":  {
+                                                                          "type":  "string",
+                                                                          "enum":  [
+                                                                                       "booking.created",
+                                                                                       "booking.confirmed",
+                                                                                       "booking.declined",
+                                                                                       "booking.expired",
+                                                                                       "booking.cancelled",
+                                                                                       "booking.rescheduled",
+                                                                                       "booking.no_show",
+                                                                                       "booking.completed"
+                                                                                   ],
+                                                                          "description":  "Only events of this type."
+                                                                      },
+                                                             "limit":  {
+                                                                           "type":  "integer",
+                                                                           "minimum":  1,
+                                                                           "maximum":  100,
+                                                                           "description":  "Number of events, 1 to 100, default 50."
+                                                                       }
+                                                         },
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  true,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "get_availability",
+                      "title":  "Get free times",
+                      "description":  "Lists the free start times of one service, as customers see them on the booking page: with lead time, booking horizon, breaks and existing bookings. Without staff_id each time names the first free staff member. At most 31 days per call; if \"next_from\" is set, call again from that date. Pass a time and its staff_id to create_booking. create_booking can also book times outside this list.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "service_id":  {
+                                                                                "type":  "integer",
+                                                                                "description":  "Service id from list_services."
+                                                                            },
+                                                             "staff_id":  {
+                                                                              "type":  "integer",
+                                                                              "description":  "Only times of this staff member, id from list_staff."
+                                                                          },
+                                                             "from":  {
+                                                                          "type":  "string",
+                                                                          "description":  "First day, YYYY-MM-DD in the business time zone. Default today."
+                                                                      },
+                                                             "to":  {
+                                                                        "type":  "string",
+                                                                        "description":  "Last day, YYYY-MM-DD. Default from plus 6 days, at most 31 days in total."
+                                                                    }
+                                                         },
+                                          "required":  [
+                                                           "service_id"
+                                                       ],
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  true,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "get_schedule",
+                      "title":  "Get working hours and time off",
+                      "description":  "Returns the weekly working hours of the active staff members, their time off in a date range (without a reason) and the days the business is closed. Useful for questions like \"who works on Friday\" or \"is Anna on holiday next week\". At most 92 days per call.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "staff_id":  {
+                                                                              "type":  "integer",
+                                                                              "description":  "Only this staff member, id from list_staff."
+                                                                          },
+                                                             "from":  {
+                                                                          "type":  "string",
+                                                                          "description":  "First day, YYYY-MM-DD in the business time zone. Default today."
+                                                                      },
+                                                             "to":  {
+                                                                        "type":  "string",
+                                                                        "description":  "Last day, YYYY-MM-DD. Default from plus 13 days, at most 92 days in total."
+                                                                    }
+                                                         },
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  true,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "get_stats",
+                      "title":  "Get statistics",
+                      "description":  "Returns the same numbers as the statistics page in the portal: appointments, cancellations, no-shows, revenue in cents, new and returning customers, top services, busy weekdays and hours, booking sources. Counted by appointment start. Revenue includes upcoming booked appointments. No figures per staff member.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "period":  {
+                                                                            "type":  "string",
+                                                                            "enum":  [
+                                                                                         "this_month",
+                                                                                         "last_month",
+                                                                                         "last_90_days",
+                                                                                         "this_year"
+                                                                                     ],
+                                                                            "description":  "Time range, default this_month."
+                                                                        }
+                                                         },
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  true,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "reschedule_booking",
+                      "title":  "Reschedule booking",
+                      "description":  "Moves a booking to a new time, optionally to another staff member. Works like the portal: also outside working hours, but never double-booked. The customer receives an email with the new time, so confirm with the user first. Courses and group sessions cannot be moved.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "booking_id":  {
+                                                                                "type":  "string",
+                                                                                "minLength":  1,
+                                                                                "description":  "The booking id (ULID)."
+                                                                            },
+                                                             "starts_at":  {
+                                                                               "type":  "string",
+                                                                               "minLength":  1,
+                                                                               "description":  "New start. ISO 8601 date or date-time. Without a time zone it is read in the business time zone (see get_account)."
+                                                                           },
+                                                             "staff_id":  {
+                                                                              "type":  "integer",
+                                                                              "description":  "Optional. Another staff member who offers the service. Omit to keep the current one."
+                                                                          }
+                                                         },
+                                          "required":  [
+                                                           "booking_id",
+                                                           "starts_at"
+                                                       ],
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  false,
+                                          "destructiveHint":  true,
+                                          "idempotentHint":  true,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "decide_request",
+                      "title":  "Confirm or decline request",
+                      "description":  "Confirms or declines an open booking request (status requested). The customer receives an email either way, so confirm with the user first. Not possible while the customer\u0027s online payment is pending.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "booking_id":  {
+                                                                                "type":  "string",
+                                                                                "minLength":  1,
+                                                                                "description":  "The booking id (ULID) of the request."
+                                                                            },
+                                                             "decision":  {
+                                                                              "type":  "string",
+                                                                              "enum":  [
+                                                                                           "confirm",
+                                                                                           "decline"
+                                                                                       ],
+                                                                              "description":  "confirm or decline."
+                                                                          },
+                                                             "message":  {
+                                                                             "type":  "string",
+                                                                             "maxLength":  500,
+                                                                             "description":  "Optional message, stored in the booking log."
+                                                                         }
+                                                         },
+                                          "required":  [
+                                                           "booking_id",
+                                                           "decision"
+                                                       ],
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  false,
+                                          "destructiveHint":  true,
+                                          "idempotentHint":  false,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "mark_no_show",
+                      "title":  "Mark as no-show",
+                      "description":  "Marks a booking as no-show after it has started. Only for confirmed or completed bookings. No email goes to the customer. It cannot be undone here, so confirm with the user first.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "booking_id":  {
+                                                                                "type":  "string",
+                                                                                "minLength":  1,
+                                                                                "description":  "The booking id (ULID)."
+                                                                            }
+                                                         },
+                                          "required":  [
+                                                           "booking_id"
+                                                       ],
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  false,
+                                          "destructiveHint":  true,
+                                          "idempotentHint":  false,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "add_booking_note",
+                      "title":  "Add internal note",
+                      "description":  "Appends a paragraph to the internal note of a booking. The customer never sees it. Existing note text is kept and cannot be read, changed or deleted with this tool.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "booking_id":  {
+                                                                                "type":  "string",
+                                                                                "minLength":  1,
+                                                                                "description":  "The booking id (ULID)."
+                                                                            },
+                                                             "text":  {
+                                                                          "type":  "string",
+                                                                          "minLength":  1,
+                                                                          "maxLength":  1000,
+                                                                          "description":  "Text to append, at most 1000 characters."
+                                                                      }
+                                                         },
+                                          "required":  [
+                                                           "booking_id",
+                                                           "text"
+                                                       ],
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  false,
+                                          "destructiveHint":  false,
+                                          "idempotentHint":  false,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  },
+                  {
+                      "name":  "add_time_off",
+                      "title":  "Add time off",
+                      "description":  "Blocks time for a staff member, like vacation or an appointment elsewhere. No reason is stored. New bookings are not possible in that time. Existing bookings stay; the response counts them so you can tell the user. Removing time off is only possible in the portal.",
+                      "inputSchema":  {
+                                          "type":  "object",
+                                          "properties":  {
+                                                             "staff_id":  {
+                                                                              "type":  "integer",
+                                                                              "description":  "The staff id from list_staff."
+                                                                          },
+                                                             "starts_at":  {
+                                                                               "type":  "string",
+                                                                               "minLength":  1,
+                                                                               "description":  "Start. ISO 8601 date or date-time. Without a time zone it is read in the business time zone (see get_account). A date alone means the start of that day."
+                                                                           },
+                                                             "ends_at":  {
+                                                                             "type":  "string",
+                                                                             "minLength":  1,
+                                                                             "description":  "End. ISO 8601 date or date-time. Without a time zone it is read in the business time zone (see get_account). A date alone means the end of that day. At most 92 days after the start."
+                                                                         }
+                                                         },
+                                          "required":  [
+                                                           "staff_id",
+                                                           "starts_at",
+                                                           "ends_at"
+                                                       ],
+                                          "additionalProperties":  false,
+                                          "$schema":  "http://json-schema.org/draft-07/schema#"
+                                      },
+                      "annotations":  {
+                                          "readOnlyHint":  false,
+                                          "destructiveHint":  false,
+                                          "idempotentHint":  false,
+                                          "openWorldHint":  true
+                                      },
+                      "execution":  {
+                                        "taskSupport":  "forbidden"
+                                    }
+                  }
+              ],
+    "version":  "0.1.0"
+}

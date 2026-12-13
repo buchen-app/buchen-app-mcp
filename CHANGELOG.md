@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0
+
+- New tools, all read-only: `get_availability` (free times of a service, as on the booking page),
+  `get_schedule` (working hours, time off without a reason, closed days) and `get_stats` (statistics as in the
+  portal, without figures per staff member).
+- `find_customers`: new `search` for part of the name, email or phone number, at most 10 matches.
+- `list_bookings`: new `customer_id` filter for the booking history of one customer.
+- `get_account` also returns the opening hours.
+- New writing tools, each needs a key with write access: `reschedule_booking`, `decide_request` (confirm or decline
+  a request), `mark_no_show`, `add_booking_note` (append only) and `add_time_off` (without a reason).
+- README: names the clients that are tested and links the connector for Claude without an API key.
+- Package, registry and LobeHub descriptions list all 18 tools.
+
 ## 0.1.1
 
 - README: troubleshooting table with the common API error codes.
