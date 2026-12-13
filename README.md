@@ -2,8 +2,8 @@
 
 Connect your AI assistant to [buchen.app](https://buchen.app), the online booking system for small service
 businesses. With this [Model Context Protocol](https://modelcontextprotocol.io) server, assistants like Claude
-Desktop, Claude Code, Cursor or VS Code can read your bookings, find free times, create and cancel appointments,
-look up customers and summarize your numbers.
+Desktop, Claude Code, Cursor or VS Code can read your bookings, find free times, create, reschedule and cancel
+appointments, answer booking requests, look up customers and summarize your numbers.
 
 Ask things like:
 
@@ -11,6 +11,8 @@ Ask things like:
 - "When is Anna free next week for a haircut?"
 - "Book Ms. Müller for a haircut with Anna on Friday at 10 am."
 - "Cancel the booking of Mr. Schulz and tell him we are closed."
+- "Move Ms. Keller to Thursday at 3 pm with Ben."
+- "Block Friday for Anna, she is on vacation."
 - "Who works on Saturday, and is anyone on holiday next week?"
 - "How many appointments and how much revenue did we have this month?"
 
@@ -21,8 +23,8 @@ an API key and without Node.js. See [buchen.app/integrationen/ki-assistent](http
 
 - A business on [buchen.app](https://buchen.app) with the Pro plan.
 - An API key: in buchen.app open **Einstellungen (Settings) > Verbindungen > API** and create a key. It starts
-  with `ba_` and is shown only once. Enable **Darf schreiben** (write access) if the assistant should create or
-  cancel bookings or create customers. Reading works with every key.
+  with `ba_` and is shown only once. Enable **Darf schreiben** (write access) if the assistant should change
+  bookings, customers or time off. Reading works with every key.
 - Node.js 20 or later.
 
 ## Setup
